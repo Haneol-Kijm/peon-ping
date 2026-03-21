@@ -2,6 +2,8 @@
 set -euo pipefail
 
 LOG="$HOME/.codex/notify_hook.log"
+CODEX_HOME_DIR="${CODEX_HOME:-$HOME/.codex}"
+RELAY_ENV="$CODEX_HOME_DIR/peon-relay.env"
 
 {
   echo "[$(date -Is)] pwd=$PWD argv_count=$# ssh_connection=${SSH_CONNECTION:-} ssh_client=${SSH_CLIENT:-} term=${TERM:-} platform=${PLATFORM:-}"
@@ -12,10 +14,18 @@ LOG="$HOME/.codex/notify_hook.log"
   done
 } >> "$LOG"
 
+if [ -f "$RELAY_ENV" ]; then
+  # shellcheck disable=SC1090
+  . "$RELAY_ENV"
+fi
+
 # Some IDE/app-server launches do not propagate SSH_* env vars.
-# Force SSH relay mode so peon always routes audio to localhost:19998.
+# Force SSH relay mode. Relay target can be pinned in ~/.codex/peon-relay.env;
+# otherwise peon.sh falls back to its default SSH target (localhost:19998).
 export PLATFORM=ssh
-export PEON_RELAY_HOST=localhost
-export PEON_RELAY_PORT=19998
+if [ -n "${PEON_RELAY_HOST:-}" ]; then
+  export PEON_RELAY_HOST
+fi
+export PEON_RELAY_PORT="${PEON_RELAY_PORT:-19998}"
 
 exec bash "$HOME/.claude/hooks/peon-ping/adapters/codex.sh" "$@"

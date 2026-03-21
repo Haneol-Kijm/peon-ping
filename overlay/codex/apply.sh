@@ -8,6 +8,7 @@ TARGET_DIR="$PEON_DIR/adapters"
 TARGET_WRAPPER="$TARGET_DIR/codex_notify_wrapper.sh"
 CODEX_HOME_DIR="${CODEX_HOME:-$HOME/.codex}"
 CODEX_CONFIG="$CODEX_HOME_DIR/config.toml"
+CODEX_RELAY_ENV="$CODEX_HOME_DIR/peon-relay.env"
 EXPECTED_NOTIFY="notify = [\"bash\", \"$TARGET_WRAPPER\"]"
 
 if [ ! -f "$SOURCE_WRAPPER" ]; then
@@ -21,6 +22,14 @@ chmod +x "$TARGET_WRAPPER"
 
 echo "Installed Codex wrapper:"
 echo "  $TARGET_WRAPPER"
+echo
+echo "Optional relay override file:"
+echo "  $CODEX_RELAY_ENV"
+if [ -f "$CODEX_RELAY_ENV" ]; then
+  echo "Detected relay override file."
+else
+  echo "Create it if Codex notify should use a non-local relay host."
+fi
 
 if [ ! -f "$CODEX_CONFIG" ]; then
   echo
@@ -46,5 +55,4 @@ echo
 echo "Current notify lines:"
 grep -n '^notify = ' "$CODEX_CONFIG" || true
 echo
-echo "Update $CODEX_CONFIG manually, then test with:"
-echo "  curl -sf http://127.0.0.1:19998/health && echo OK || echo FAIL"
+echo "Update $CODEX_CONFIG manually."

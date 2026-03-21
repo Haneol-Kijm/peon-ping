@@ -19,11 +19,14 @@
 
 - `codex_notify_wrapper.sh`
   - Codex 실행 경로에서 `SSH_*` 환경 전파가 빠지는 경우를 보정한다.
-  - `PLATFORM=ssh`, `PEON_RELAY_HOST=localhost`, `PEON_RELAY_PORT=19998`를 강제로 넣은 뒤 upstream `adapters/codex.sh`를 호출한다.
+  - `PLATFORM=ssh`를 강제로 넣고, 선택적으로 `~/.codex/peon-relay.env`를 읽어 `PEON_RELAY_HOST`, `PEON_RELAY_PORT`를 주입한 뒤 upstream `adapters/codex.sh`를 호출한다.
+  - `~/.codex/peon-relay.env`가 없으면 기존 SSH 기본값인 `localhost:19998`로 동작한다.
 
 - `apply.sh`
   - wrapper를 실제 런타임 경로 `~/.claude/hooks/peon-ping/adapters/`에 복사한다.
   - `~/.codex/config.toml`의 `notify` 설정이 기대값과 맞는지 점검한다.
+  - 선택적으로 `~/.codex/peon-relay.env` 사용 여부도 안내한다.
+  - 기대값 예시: `notify = ["bash", "/home/haneol/.claude/hooks/peon-ping/adapters/codex_notify_wrapper.sh"]`
 
 운영 원칙:
 
@@ -36,10 +39,18 @@
 1. upstream 기준 런타임 재설치
 2. `bash overlay/codex/apply.sh`
 3. `~/.codex/config.toml`의 `notify`가 wrapper를 가리키는지 확인
-4. 원격 세션에서 `curl -sf http://127.0.0.1:19998/health && echo OK || echo FAIL`
-5. Codex 알림 스모크 테스트
+4. Tailscale Serve를 쓸 경우 `~/.codex/peon-relay.env`에 relay 주소를 적는다
+5. 원격 세션에서 `source ~/.codex/peon-relay.env && curl -sf "http://${PEON_RELAY_HOST}:${PEON_RELAY_PORT:-19998}/health" && echo OK || echo FAIL`
+6. Codex 알림 스모크 테스트
+
+`~/.codex/peon-relay.env` 예시:
+
+```bash
+PEON_RELAY_HOST=haneol-macbook-pro.tailnet-name.ts.net
+PEON_RELAY_PORT=19998
+```
 
 메모:
 
 - 이 overlay는 코드 패치만 다룬다.
-- `~/.codex/config.toml`, `~/.claude/hooks/peon-ping/config.json` 같은 파일은 운영 설정이지 overlay 코드 자체는 아니다.
+- `~/.codex/config.toml`, `~/.codex/peon-relay.env`, `~/.claude/hooks/peon-ping/config.json` 같은 파일은 운영 설정이지 overlay 코드 자체는 아니다.
